@@ -1,0 +1,17 @@
+version: 2
+
+sources:
+  - name: raw_financial
+    description: Raw copies of the City's financial data, loaded as-is from DataSF.
+    database: RAW
+    schema: SF_FINANCIAL
+    loaded_at_field: "try_to_timestamp(data_as_of)"
+    freshness:
+      warn_after: {count: 8, period: day}
+      error_after: {count: 14, period: day}
+
+    tables:
+      - name: budget
+        description: Budgeted amounts by fiscal year and chartfield (DataSF xdgd-c79v).
+      - name: spending_and_revenue
+        description: Actual spending and revenue by fiscal year and chartfield (DataSF bpnb-jwfb).

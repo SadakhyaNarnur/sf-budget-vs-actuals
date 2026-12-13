@@ -1,0 +1,96 @@
+version: 2
+
+models:
+  - name: dim_organization
+    columns:
+      - name: organization_key
+        tests: [unique, not_null]
+
+  - name: dim_account
+    columns:
+      - name: account_key
+        tests: [unique, not_null]
+
+  - name: dim_fund
+    columns:
+      - name: fund_key
+        tests: [unique, not_null]
+
+  - name: dim_fiscal_year
+    columns:
+      - name: fiscal_year
+        tests: [unique, not_null]
+
+  - name: fct_budget
+    columns:
+      - name: organization_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_organization')
+              field: organization_key
+      - name: account_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_account')
+              field: account_key
+      - name: fund_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_fund')
+              field: fund_key
+
+  - name: fct_actuals
+    columns:
+      - name: organization_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_organization')
+              field: organization_key
+      - name: account_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_account')
+              field: account_key
+      - name: fund_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_fund')
+              field: fund_key
+
+  - name: fct_budget_vs_actuals
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: ['organization_key', 'account_key', 'fund_key', 'fiscal_year', 'revenue_or_spending']
+    columns:
+      - name: organization_key
+        tests: [not_null]
+      - name: account_key
+        tests: [not_null]
+      - name: fund_key
+        tests: [not_null]
+      - name: revenue_or_spending
+        tests:
+          - accepted_values:
+              values: ['Revenue', 'Spending']
+
+  - name: rpt_bva_by_department
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: ['fiscal_year', 'org_group_code', 'department_code', 'revenue_or_spending']
+
+  - name: rpt_dept_spending_variance_latest_fy
+    columns:
+      - name: department_code
+        tests: [unique, not_null]
+
+  - name: rpt_dept_operating_spending_variance_latest_fy
+    columns:
+      - name: department_code
+        tests: [unique, not_null]
+        

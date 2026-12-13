@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: stg_budget
+    description: Cleaned budget data, one row per raw budget line, FY2022 to FY2027.
+    columns:
+      - name: fiscal_year
+        tests: [not_null]
+      - name: revenue_or_spending
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Revenue', 'Spending']
+      - name: department_code
+        tests: [not_null]
+      - name: budget_amount
+        tests: [not_null]
+
+  - name: stg_actuals
+    description: Cleaned actual spending and revenue, one row per raw line, FY2022 to FY2027.
+    columns:
+      - name: fiscal_year
+        tests: [not_null]
+      - name: revenue_or_spending
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Revenue', 'Spending']
+      - name: department_code
+        tests: [not_null]
+      - name: actual_amount
+        tests: [not_null]
