@@ -24,7 +24,6 @@ The main output is `fct_budget_vs_actuals`, a full outer join of budget and actu
 Variance = budget - actuals, so positive means under budget.
 
 A few other decisions:
-- `revenue_or_spending` stays on fact rows, not in the account dimension - same account code can be both
 - Intermediate models are views - zero storage cost but I can query them when debugging
 - Fiscal year range (FY2022–2027) is set via dbt vars so it's easy to change
 
