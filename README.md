@@ -9,13 +9,13 @@ Both datasets come from [DataSF](https://data.sfgov.org), which runs on the Socr
 - **Budget** (dataset ID `xdgd-c79v`): ~175K rows
 - **Spending & Revenue** (dataset ID `bpnb-jwfb`): ~154K rows
 
-I loaded the CSVs into Snowflake manually using `PUT` and `COPY INTO` against a `RAW_FINANCIAL` schema. In production, a scheduled script would make the same API calls and load automatically.
+I loaded the CSVs into Snowflake database `RAW` with a schema called `SF_FINANCIAL`. In production, a scheduled script would make the same API calls and load automatically.
 
 I filtered to FY2022+ because the City changed its code format around FY2018. From 2022 on, department/account/fund codes are consistent across both files, which I verified by running full outer joins on the codes between the two staging views.
 
 ## Approach
 
-I used dbt's four-layer pattern (raw > staging > intermediate > marts) with a star schema.
+I used four-layer pipeline (raw > staging > intermediate > marts) with a star schema.
 
 Both datasets share three hierarchies - organization, account, and fund - so I built one dimension per hierarchy keyed on codes (not names, since names change across years). Each dimension unions both sources and keeps the latest name per code. The fact tables hash the same codes from staging to get matching surrogate keys.
 
@@ -25,7 +25,7 @@ Variance = budget - actuals, so positive means under budget.
 
 A few other decisions:
 - Intermediate models are views - zero storage cost but I can query them when debugging
-- Fiscal year range (FY2022–2027) is set via dbt vars so it's easy to change
+- Fiscal year range (FY2022 - 2027) is set via dbt vars so it's easy to change
 
 ## FY2026 Spending Rankings
 
@@ -37,24 +37,20 @@ The all-funds ranking is misleading - Retirement System tops it because of pensi
 
 ## Testing
 
-67 tests total. The important ones:
+49 tests total. The important ones:
 
 - Every surrogate key is unique and not null (catches dimension duplicates)
 - Every fact foreign key exists in its dimension (catches orphaned rows)
 - `fct_budget_vs_actuals` has one row per grain (catches join fan-out)
-- Three tie-back tests sum budget and actuals by year and department spending against the raw tables - any difference > $0.01 fails
+- Three tie-back tests compare budget totals, actuals totals and department spending against the raw tables. Any difference > $0.01 fails
 
 All pass on `dbt build`.
 
-## For a Finance Manager
+## Summary for a Finance Manager
 
-This pipeline takes two datasets the City publishes - the adopted budget and actual spending/revenue - and turns them into tables where you can compare what was planned vs. what was spent, at any level of detail.
+This data pipeline combines San Francisco's published budget with its recorded spending and revenue, producing the data needed to compare budgets with actuals. Spending and revenue stay separate, and for each the data provides the budgeted amount, actual amount, dollar difference, and percentage of budget used. Figures can be totaled by department or broken down by program, account, or fund to see where differences come from.
 
-It cleans the raw data, builds lookup tables for departments, accounts, and funds (handling renamed departments so they don't show up twice), then joins budget to actuals. The result shows budget, actual, the dollar gap, and percent used for every combination of department, account, fund, and year.
-
-Two reports rank which departments went most over or under budget last year - one with all funds, one with just operating funds for a cleaner comparison.
-
-All final numbers are tested against the raw data to confirm nothing was lost or doubled.
+For each fiscal year, the pipeline checks budget and actual totals against the City's published data, separately for spending and revenue. It also checks each department's spending total by year.
 
 ## Assumptions
 
@@ -66,10 +62,10 @@ All final numbers are tested against the raw data to confirm nothing was lost or
 
 ## How to Run
 
-Needs Python 3.12+, Snowflake with source tables in `RAW_FINANCIAL`, and `~/.dbt/profiles.yml` set up.
+Needs Python 3.12, Snowflake with source tables in `RAW_FINANCIAL`, and `~/.dbt/profiles.yml` set up.
 
 ```
-source dbt-env/bin/activate
+source .venv/bin/activate
 dbt deps
 dbt build
 ```
